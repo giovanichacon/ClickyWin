@@ -7,6 +7,7 @@ using WpfRect = System.Windows.Shapes.Rectangle;
 using System.Windows.Threading;
 using ClickyWindows.Helpers;
 using ClickyWindows.Models;
+using ClickyWindows.Services;
 
 namespace ClickyWindows;
 
@@ -158,6 +159,16 @@ public partial class OverlayWindow : Window
         if (!_hwndReady) return;
         int x = (int)Math.Round((_dotX - DotLocalX) * _dpiScale);
         int y = (int)Math.Round((_dotY - DotLocalY) * _dpiScale);
+        if (SpeechCard.Visibility == Visibility.Visible)
+        {
+            var area = SystemParameters.WorkArea;
+            double left = (_caret?.X / _dpiScale ?? _dotX - CursorOffsetX) + 12;
+            double top = (_caret?.Y / _dpiScale ?? _dotY - CursorOffsetY) + 12;
+            double height = Math.Max(96, SpeechCard.ActualHeight);
+            if (top + height > area.Bottom) top -= height + 56;
+            x = (int)Math.Round((Math.Max(area.Left, Math.Min(left, area.Right - SpeechCard.Width)) - 12) * _dpiScale);
+            y = (int)Math.Round((Math.Max(area.Top, top) - 12) * _dpiScale);
+        }
         if (x == _winX && y == _winY) return;
         _winX = x;
         _winY = y;
@@ -237,7 +248,6 @@ public partial class OverlayWindow : Window
         // ── Move the window; elements are fixed around the local dot point ──
         MoveToDot();
 
-        // Waveform bars: bottom of the 20 px container sits on the dot so bars grow upward
         if (WaveformBars.Visibility == Visibility.Visible)
             UpdateWaveformBars(dt);
     }
@@ -278,58 +288,72 @@ public partial class OverlayWindow : Window
 
     // ── Public API called by CompanionManager ───────────────────────────────
 
+    private ShortcutAction _mode;
+    private Win32.POINT? _caret;
+
+    public void SetMode(ShortcutAction action) => _mode = action;
+    public void ShowHandsFree() => ReleaseHint.Text = L.HandsFree;
+
     public void SetState(AppState state)
     {
         _appState = state;
-        Dispatcher.Invoke(() =>
+        SpeechCard.Visibility = state is AppState.Listening or AppState.Processing ? Visibility.Visible : Visibility.Collapsed;
+        if (state == AppState.Listening)
         {
-            switch (state)
-            {
-                case AppState.Idle:
-                    WaveformBars.Visibility      = Visibility.Collapsed;
-                    ProcessingSpinner.Visibility = Visibility.Collapsed;
-                    StopSpinner();
-                    if (_dotState != DotState.FollowingCursor)
-                        ResumeFollowingCursor(cancelPointer: true);
-                    else
-                        CursorFollower.Visibility = _alwaysShowCursor ? Visibility.Visible : Visibility.Collapsed;
-                    break;
+            _caret = Win32.ForegroundCaret();
+            ReleaseHint.Text = _mode == ShortcutAction.Ask ? L.ReleaseAsk : L.ReleaseInsert;
+        }
+        if (state == AppState.Idle) _caret = null;
+        ModeText.Text = L.Mode(_mode).ToUpperInvariant();
+        PhaseText.Text = state == AppState.Listening ? L.PanelListening : L.Processing(_mode);
+        ReleaseHint.Visibility = state == AppState.Listening ? Visibility.Visible : Visibility.Collapsed;
 
-                case AppState.Listening:
-                    // Stopping the timer cancels the bubble's fade-out, so hide it here (a feedback bubble stuck forever)
-                    _labelTimer?.Stop();
-                    TargetLabel.Visibility = Visibility.Collapsed;
-                    TargetLabel.BeginAnimation(UIElement.OpacityProperty, null);
-                    ProcessingSpinner.Visibility = Visibility.Collapsed;
-                    StopSpinner();
-                    // Cancel any in-progress pointing and return to spring following
-                    if (_dotState != DotState.FollowingCursor)
-                    {
-                        _dotVX = _dotVY = 0;
-                        _dotState = DotState.FollowingCursor;
-                        AnimateRotation(-35);
-                    }
-                    // Replace dot with animated waveform bars
-                    CursorFollower.Visibility = Visibility.Collapsed;
-                    WaveformBars.Visibility   = Visibility.Visible;
-                    break;
+        switch (state)
+        {
+            case AppState.Idle:
+                WaveformBars.Visibility      = Visibility.Collapsed;
+                ProcessingSpinner.Visibility = Visibility.Collapsed;
+                StopSpinner();
+                if (_dotState != DotState.FollowingCursor)
+                    ResumeFollowingCursor(cancelPointer: true);
+                else
+                    CursorFollower.Visibility = _alwaysShowCursor ? Visibility.Visible : Visibility.Collapsed;
+                break;
 
-                case AppState.Processing:
-                    WaveformBars.Visibility      = Visibility.Collapsed;
-                    CursorFollower.Visibility    = Visibility.Collapsed;
-                    ProcessingSpinner.Visibility = Visibility.Visible;
-                    StartSpinner();
-                    break;
+            case AppState.Listening:
+                // Stopping the timer cancels the bubble's fade-out, so hide it here (a feedback bubble stuck forever)
+                _labelTimer?.Stop();
+                TargetLabel.Visibility = Visibility.Collapsed;
+                TargetLabel.BeginAnimation(UIElement.OpacityProperty, null);
+                ProcessingSpinner.Visibility = Visibility.Collapsed;
+                StopSpinner();
+                // Cancel any in-progress pointing and return to spring following
+                if (_dotState != DotState.FollowingCursor)
+                {
+                    _dotVX = _dotVY = 0;
+                    _dotState = DotState.FollowingCursor;
+                    AnimateRotation(-35);
+                }
+                // Replace dot with animated waveform bars
+                CursorFollower.Visibility = Visibility.Collapsed;
+                WaveformBars.Visibility   = Visibility.Visible;
+                break;
 
-                case AppState.Speaking:
-                    WaveformBars.Visibility      = Visibility.Collapsed;
-                    ProcessingSpinner.Visibility = Visibility.Collapsed;
-                    StopSpinner();
-                    CursorFollower.Visibility = _hideCursor ? Visibility.Collapsed : Visibility.Visible;
-                    break;
-            }
-            UpdateTicking();
-        });
+            case AppState.Processing:
+                WaveformBars.Visibility      = Visibility.Collapsed;
+                CursorFollower.Visibility    = Visibility.Collapsed;
+                ProcessingSpinner.Visibility = Visibility.Visible;
+                StartSpinner();
+                break;
+
+            case AppState.Speaking:
+                WaveformBars.Visibility      = Visibility.Collapsed;
+                ProcessingSpinner.Visibility = Visibility.Collapsed;
+                StopSpinner();
+                CursorFollower.Visibility = _hideCursor ? Visibility.Collapsed : Visibility.Visible;
+                break;
+        }
+        UpdateTicking();
     }
 
     /// <summary>

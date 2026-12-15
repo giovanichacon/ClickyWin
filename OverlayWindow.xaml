@@ -43,49 +43,62 @@
             </Path>
         </Grid>
 
-        <!-- Audio waveform — 5 bars that react to mic level during Listening state.
-             Bars use VerticalAlignment=Bottom so they grow upward from a common baseline. -->
-        <StackPanel x:Name="WaveformBars"
-                    Orientation="Horizontal"
-                    Canvas.Left="51" Canvas.Top="40"
-                    Visibility="Collapsed"
-                    Height="20">
-            <StackPanel.Effect>
-                <DropShadowEffect Color="{DynamicResource CursorColor}" BlurRadius="6" ShadowDepth="0" Opacity="0.6"/>
-            </StackPanel.Effect>
-            <Rectangle x:Name="Bar0" Width="2" Height="5" Fill="{DynamicResource CursorBrush}" Margin="0,0,2,0" VerticalAlignment="Bottom" RadiusX="1" RadiusY="1"/>
-            <Rectangle x:Name="Bar1" Width="2" Height="5" Fill="{DynamicResource CursorBrush}" Margin="0,0,2,0" VerticalAlignment="Bottom" RadiusX="1" RadiusY="1"/>
-            <Rectangle x:Name="Bar2" Width="2" Height="5" Fill="{DynamicResource CursorBrush}" Margin="0,0,2,0" VerticalAlignment="Bottom" RadiusX="1" RadiusY="1"/>
-            <Rectangle x:Name="Bar3" Width="2" Height="5" Fill="{DynamicResource CursorBrush}" Margin="0,0,2,0" VerticalAlignment="Bottom" RadiusX="1" RadiusY="1"/>
-            <Rectangle x:Name="Bar4" Width="2" Height="5" Fill="{DynamicResource CursorBrush}" VerticalAlignment="Bottom" RadiusX="1" RadiusY="1"/>
-        </StackPanel>
+        <Border x:Name="SpeechCard" Visibility="Collapsed" Canvas.Left="12" Canvas.Top="12"
+                Style="{StaticResource PanelBorder}" Width="264" Padding="16,12"
+                TextElement.Foreground="{StaticResource TextPrimary}" TextElement.FontFamily="Segoe UI">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="12" ShadowDepth="4" Opacity="0.55"/>
+            </Border.Effect>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" TextElement.Foreground="{StaticResource AccentText}">
+                    <TextBlock FontFamily="{StaticResource IconFont}" FontSize="16" Text="&#xE720;" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="ModeText" FontSize="13" FontWeight="SemiBold"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock x:Name="PhaseText" FontSize="16" FontWeight="Medium" Margin="0,0,12,0"/>
+                    <StackPanel x:Name="WaveformBars"
+                                Orientation="Horizontal"
 
-        <!-- Processing spinner — rotating dashed ring shown while waiting for Claude's response.
-             SpinnerScale allows a throb pulse when transcript is confirmed. -->
-        <Grid x:Name="ProcessingSpinner"
-              Width="22" Height="22"
-              Canvas.Left="49" Canvas.Top="49"
-              Visibility="Collapsed"
-              RenderTransformOrigin="0.5,0.5">
-            <Grid.RenderTransform>
-                <ScaleTransform x:Name="SpinnerScale" ScaleX="1" ScaleY="1"/>
-            </Grid.RenderTransform>
-            <Ellipse x:Name="SpinnerRing" Width="18" Height="18"
-                     StrokeThickness="2.5"
-                     StrokeDashArray="3.5 1.5"
-                     Fill="Transparent"
-                     RenderTransformOrigin="0.5,0.5">
-                <Ellipse.Stroke>
-                    <SolidColorBrush x:Name="SpinnerStrokeBrush" Color="{DynamicResource CursorColor}"/>
-                </Ellipse.Stroke>
-                <Ellipse.Effect>
-                    <DropShadowEffect Color="{DynamicResource CursorColor}" BlurRadius="6" ShadowDepth="0" Opacity="0.6"/>
-                </Ellipse.Effect>
-                <Ellipse.RenderTransform>
-                    <RotateTransform x:Name="SpinnerRotate" Angle="0"/>
-                </Ellipse.RenderTransform>
-            </Ellipse>
-        </Grid>
+                                Visibility="Collapsed"
+                                Height="20">
+                        <Rectangle x:Name="Bar0" Width="3" Height="5" Fill="{StaticResource AccentText}" Margin="0,0,2,0" VerticalAlignment="Center" RadiusX="1" RadiusY="1"/>
+                        <Rectangle x:Name="Bar1" Width="3" Height="5" Fill="{StaticResource AccentText}" Margin="0,0,2,0" VerticalAlignment="Center" RadiusX="1" RadiusY="1"/>
+                        <Rectangle x:Name="Bar2" Width="3" Height="5" Fill="{StaticResource AccentText}" Margin="0,0,2,0" VerticalAlignment="Center" RadiusX="1" RadiusY="1"/>
+                        <Rectangle x:Name="Bar3" Width="3" Height="5" Fill="{StaticResource AccentText}" Margin="0,0,2,0" VerticalAlignment="Center" RadiusX="1" RadiusY="1"/>
+                        <Rectangle x:Name="Bar4" Width="3" Height="5" Fill="{StaticResource AccentText}" VerticalAlignment="Center" RadiusX="1" RadiusY="1"/>
+                    </StackPanel>
+
+                    <!-- Processing spinner — rotating dashed ring shown while waiting for Claude's response.
+                         SpinnerScale allows a throb pulse when transcript is confirmed. -->
+                    <Grid x:Name="ProcessingSpinner"
+                          Width="22" Height="22"
+
+                          Visibility="Collapsed"
+                          RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="SpinnerScale" ScaleX="1" ScaleY="1"/>
+                        </Grid.RenderTransform>
+                        <Ellipse x:Name="SpinnerRing" Width="18" Height="18"
+                                 StrokeThickness="2.5"
+                                 StrokeDashArray="3.5 1.5"
+                                 Fill="Transparent"
+                                 RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.Stroke>
+                                <SolidColorBrush x:Name="SpinnerStrokeBrush" Color="{DynamicResource CursorColor}"/>
+                            </Ellipse.Stroke>
+                            <Ellipse.Effect>
+                                <DropShadowEffect Color="{DynamicResource CursorColor}" BlurRadius="6" ShadowDepth="0" Opacity="0.6"/>
+                            </Ellipse.Effect>
+                            <Ellipse.RenderTransform>
+                                <RotateTransform x:Name="SpinnerRotate" Angle="0"/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                    </Grid>
+                </StackPanel>
+                <TextBlock x:Name="ReleaseHint" Foreground="{StaticResource TextSecondary}" FontSize="13"
+                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
 
         <!-- Speech bubble (mac navigation bubble): solid blue, white 11 px text, pops in with a
              scale bounce on arrival. Also used for feedback messages. -->

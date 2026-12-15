@@ -62,7 +62,7 @@ public sealed class AgentController(AppSettings settings, CompanionManager compa
         {
             if (!settings.AgentAlwaysAllow && !preApproved)
             {
-                var choice = await card.AskToStartAsync(task, cts.Token).ConfigureAwait(false);
+                var choice = await card.AskToStartAsync(task, cts.Token, engineer: work != null).ConfigureAwait(false);
                 Logger.Log($"[Agent] Approval: {choice}");
                 if (choice == AgentApproval.NotNow)
                 {

@@ -8,7 +8,7 @@ namespace ClickyWindows;
 public enum AgentApproval { NotNow, AllowOnce, AlwaysAllow }
 
 /// <summary>
-/// The computer-use card. Asking modes take focus (Enter = first button, Esc = No / Not now) and
+/// The computer-use card. Asking modes take focus (Esc dismisses, Enter activates the focused button) and
 /// give the focus back to the window the user was in when they close; the working banner is
 /// click-through and never takes focus. Hidden from screenshots. Methods may be called from any
 /// thread.
@@ -42,9 +42,10 @@ public partial class AgentCard : Window
     // ── Public API (any thread) ─────────────────────────────────────────────
 
     /// <summary>Asks to start a task. Times out as "Not now" after a minute.</summary>
-    public async Task<AgentApproval> AskToStartAsync(string task, CancellationToken ct)
+    public async Task<AgentApproval> AskToStartAsync(string task, CancellationToken ct, bool engineer = false)
     {
-        int choice = await AskAsync(L.AgentCardTitle, task, "", L.AgentAllowOnce, L.AgentAlwaysAllow, L.AgentNotNowButton, ct)
+        int choice = await AskAsync(L.AgentCardTitle, task, engineer ? L.EngineerWarning : L.AgentWarning,
+            L.AgentAllowOnce, L.AgentAlwaysAllow, L.AgentNotNowButton, ct)
             .ConfigureAwait(false);
         return choice switch { 0 => AgentApproval.AllowOnce, 1 => AgentApproval.AlwaysAllow, _ => AgentApproval.NotNow };
     }
@@ -194,7 +195,9 @@ public partial class AgentCard : Window
     {
         TitleText.Text = title;
         BodyText.Text = body;
-        BodyText.Visibility = body.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        TaskScroll.ScrollToHome();
+        MaxHeight = SystemParameters.WorkArea.Height - 32;
+        TaskBody.Visibility = body.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         HintText.Text = hint;
         HintText.Visibility = hint.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         SetButton(FirstButton, first);
@@ -213,18 +216,21 @@ public partial class AgentCard : Window
         UpdateLayout();
         var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - ActualWidth) / 2;
-        Top = area.Top + 8;
+        Top = interactive ? area.Bottom - ActualHeight - 8 : area.Top + 8;
         if (interactive)
         {
             if (_previousForeground == IntPtr.Zero) _previousForeground = Win32.GetForegroundWindow();
             Activate();
-            (first != null ? FirstButton : SecondButton).Focus();
+            if (first == L.AgentAllowOnce && third == L.AgentNotNowButton) ThirdButton.Focus();
+            else if (first == null || first == L.AgentYes) SecondButton.Focus();
+            else TaskScroll.Focus();
         }
     }
 
     private static void SetButton(System.Windows.Controls.Button button, string? text)
     {
-        button.Content = text;
+        button.Content = new System.Windows.Controls.TextBlock { Text = text, MaxWidth = 460, TextWrapping = TextWrapping.Wrap };
+        System.Windows.Automation.AutomationProperties.SetName(button, text ?? "");
         button.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -253,11 +259,6 @@ public partial class AgentCard : Window
         if (e.Key == Key.Escape)
         {
             _choice.TrySetResult(FirstButton.Visibility == Visibility.Visible ? -1 : 1);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && FirstButton.Visibility == Visibility.Visible)
-        {
-            _choice.TrySetResult(0);
             e.Handled = true;
         }
     }

@@ -45,7 +45,7 @@ public sealed class CompanionManager : IAsyncDisposable
     /// <summary>Fires the instant a final transcript arrives — triggers the spinner pulse.</summary>
     public event Action? TranscriptConfirmed;
     /// <summary>Question and spoken answer (for the tray panel and "copy answers").</summary>
-    public event Action<string, string>? AnswerReady;
+    public event Action<string, string, string>? AnswerReady;
     /// <summary>The user asked Clicky to do something on the computer: (task, what they said).</summary>
     public event Action<DoTask, string>? DoRequested;
 
@@ -316,7 +316,7 @@ public sealed class CompanionManager : IAsyncDisposable
         }
 
         LastReply = fullText;
-        AnswerReady?.Invoke(transcript, fullText);
+        AnswerReady?.Invoke(transcript, fullText, info.Model);
 
         if (doFired) return;
 
@@ -450,7 +450,7 @@ public sealed class CompanionManager : IAsyncDisposable
         {
             await _tts.SpeakAsync(text, () => SetTutorState(AppState.Speaking), ct).ConfigureAwait(false);
             SetTutorState(AppState.Idle);
-            AnswerReady?.Invoke(goal, text);
+            AnswerReady?.Invoke(goal, text, info.Model);
         }
         return done;
     }

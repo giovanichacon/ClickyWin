@@ -9,6 +9,27 @@ internal static class Win32
 {
     // ── Window style constants ──────────────────────────────────────────────
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GuiThreadInfo
+    {
+        public int Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr window, ref POINT point);
+
+    public static POINT? ForegroundCaret()
+    {
+        var info = new GuiThreadInfo { Size = Marshal.SizeOf<GuiThreadInfo>() };
+        if (!GetGUIThreadInfo(0, ref info) || info.Caret == IntPtr.Zero || info.Bottom <= info.Top) return null;
+        var point = new POINT { X = info.Right, Y = info.Bottom };
+        return ClientToScreen(info.Caret, ref point) ? point : null;
+    }
+
     public const int GWL_EXSTYLE = -20;
     public const int WS_EX_LAYERED     = 0x00080000;
     public const int WS_EX_TRANSPARENT = 0x00000020;

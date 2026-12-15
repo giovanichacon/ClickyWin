@@ -218,6 +218,28 @@ public sealed class KeyboardHookService : IDisposable
         return null;
     }
 
+    // Serialize notch holds with physical gestures, including Esc and lost capture.
+    private ShortcutAction? _pointer;
+    public void StartPointer(ShortcutAction action)
+    {
+        lock (_gate)
+        {
+            if (_phase != Phase.Idle || _pointer != null || _recordDone != null) return;
+            _pointer = action;
+            Queue(() => Started?.Invoke(action));
+        }
+    }
+
+    public void EndPointer(bool cancel)
+    {
+        lock (_gate)
+        {
+            if (_pointer is not { } action) return;
+            _pointer = null;
+            Queue(() => (cancel ? Cancelled : Finished)?.Invoke(action));
+        }
+    }
+
     private bool OnKeyDown(uint vk)
     {
         bool repeat = !_down.Add(vk);
@@ -226,6 +248,12 @@ public sealed class KeyboardHookService : IDisposable
         if (_recordDone != null) return RecordDown(vk);
         if (repeat) return _swallowUp.Contains(vk); // auto-repeat of a swallowed key stays swallowed
 
+        if (_pointer != null)
+        {
+            if (vk != VK_ESCAPE) return false;
+            EndPointer(true);
+            return Swallow(vk);
+        }
         if (vk == VK_ESCAPE && _phase != Phase.Idle && _active != null)
         {
             CancelActive();

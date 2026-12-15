@@ -1,8 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using Brushes = System.Windows.Media.Brushes;
-using Color = System.Windows.Media.Color;
 using ClickyWindows.Helpers;
 using ClickyWindows.Models;
 using ClickyWindows.Services;
@@ -20,34 +17,45 @@ public partial class QuickPanel : Window
     private readonly AppSettings _settings;
     private readonly Action _openSettings;
     private readonly Action _quit;
-    private string _answer = "";
+    private readonly Func<string?> _repeatBlocker;
+    private readonly Action<string> _repeat;
+    private string _answer = "", _question = "", _model = "";
+    private AppState _state;
+    private bool _tray;
 
     public sealed record DictationItem(string Text, string Meta, string Full);
 
     /// <summary>When focus loss last closed the panel (a click on the notch deactivates it first).</summary>
     public DateTime HiddenAt { get; private set; }
 
-    public QuickPanel(AppSettings settings, Action openSettings, Action quit)
+    public QuickPanel(AppSettings settings, Action openSettings, Action quit, Func<string?> repeatBlocker, Action<string> repeat)
     {
         InitializeComponent();
         _settings = settings;
         _openSettings = openSettings;
         _quit = quit;
+        _repeat = repeat;
+        _repeatBlocker = repeatBlocker;
+        SizeChanged += (_, _) => Place();
+        PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Hide(); };
         Deactivated += (_, _) => { HiddenAt = DateTime.UtcNow; Hide(); };
         Localize();
         SetState(AppState.Idle);
-        SetAnswer("", "");
+        SetAnswer("", "", "");
         SetDictations([]);
     }
 
     public void Localize()
     {
-        AnswerLabel.Text = L.PanelLastAnswer.ToUpperInvariant();
-        DictationsLabel.Text = L.PanelDictations.ToUpperInvariant();
-        SettingsText.Text = L.MenuSettings.TrimEnd('…');
-        QuitText.Text = L.MenuQuit;
-        CopyAnswerButton.Content = L.PanelCopy;
-        TutorBox.Content = new TextBlock { Text = L.TutorLabel, TextWrapping = TextWrapping.Wrap };
+        AnswerLabel.Text = L.PanelLastAnswer;
+        MoreButton.Content = L.More;
+        SettingsButton.Content = L.MenuSettings.TrimEnd('…');
+        QuitButton.Content = L.MenuQuit;
+        RepeatButton.Content = L.AskAgain;
+        ClosePanel.ToolTip = L.Es ? "Cerrar" : "Close";
+        System.Windows.Automation.AutomationProperties.SetName(ClosePanel, (string)ClosePanel.ToolTip);
+        TutorBox.Content = L.TutorOption.Title;
+        TutorBox.ToolTip = L.TutorOption.Desc;
         TutorBox.IsChecked = _settings.TutorMode;
     }
 
@@ -59,59 +67,91 @@ public partial class QuickPanel : Window
 
     public void SetState(AppState state)
     {
-        // mac statusDotColor: green when idle, blue-400 while listening, thinking or speaking
-        (StatusText.Text, var color) = state switch
+        _state = state;
+        StatusText.Text = "● " + (state switch
         {
-            AppState.Listening => (L.PanelListening, Color.FromRgb(0x60, 0xA5, 0xFA)),
-            AppState.Processing => (L.PanelThinking, Color.FromRgb(0x60, 0xA5, 0xFA)),
-            AppState.Speaking => (L.PanelSpeaking, Color.FromRgb(0x60, 0xA5, 0xFA)),
-            _ => (L.PanelReady, Color.FromRgb(0x34, 0xD3, 0x99)),
-        };
-        StatusDot.Fill = new SolidColorBrush(color);
-        StatusGlow.Color = color;
+            AppState.Listening => L.PanelListening,
+            AppState.Processing => L.PanelThinking,
+            AppState.Speaking => L.PanelSpeaking,
+            _ => !_settings.HasRequiredKeys ? L.MenuSettings :
+                 _answer.Length > 0 && _model.Length > 0 ? L.AgentDone.TrimEnd('.') : L.PanelReady
+        });
+        StatusText.Foreground = (System.Windows.Media.Brush)FindResource(
+            !_settings.HasRequiredKeys ? "Warning" : state == AppState.Idle ? "Success" : "AccentText");
+        var reason = _repeatBlocker();
+        RepeatButton.IsEnabled = _question.Length > 0 && _model.Length > 0 && state == AppState.Idle && reason == null;
+        RepeatButton.ToolTip = RepeatButton.IsEnabled ? _question : reason ?? (_model.Length == 0 ? L.PanelNoAnswer : StatusText.Text);
     }
 
-    public void SetAnswer(string question, string answer)
+    public void SetAnswer(string question, string answer, string model)
     {
+        _question = question;
         _answer = answer;
-        QuestionText.Text = question.Length > 0 ? $"“{question}”" : "";
+        _model = model;
+        QuestionText.Text = model.Length > 0 ? $"{L.YouAsked} “{question}”" : question;
         QuestionText.Visibility = question.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         AnswerText.Text = answer.Length > 0 ? answer : L.PanelNoAnswer;
+        AnswerText.ScrollToHome();
+        ModeTag.Visibility = answer.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AnswerMode.Text = model.Length > 0 ? L.Mode(ShortcutAction.Ask) : L.TabAgent;
+        ModelTag.Visibility = model.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AnswerModel.Text = SetupWindow.DisplayModelName(model);
         CopyAnswerButton.IsEnabled = answer.Length > 0;
+        CopyAnswerButton.ToolTip = answer.Length > 0 ? null : L.PanelNoAnswer;
         CopyAnswerButton.Content = L.PanelCopy;
+        SetState(_state);
     }
 
     public void SetDictations(IEnumerable<DictationEntry> entries)
     {
         DictationList.ItemsSource = entries
             .Select(e => new DictationItem(
-                e.Text.ReplaceLineEndings(" "),
-                $"{e.At:HH:mm} · {e.Mode switch { DictationMode.Write => "✎ ", DictationMode.Prompt => "➜ ", _ => "" }}{e.App}",
-                e.Text))
+                $"{L.Mode(e.Mode switch { DictationMode.Write => ShortcutAction.Write, DictationMode.Prompt => ShortcutAction.Prompt, _ => ShortcutAction.Dictate })} · {e.App}   {e.Text.ReplaceLineEndings(" ")}",
+                $"{e.At:HH:mm}", e.Text))
             .ToList();
-        DictationsLabel.Visibility = DictationList.Visibility =
-            DictationList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DictationsLabel.Text = DictationList.Items.Count > 0 ? L.PanelDictations :
+            L.Es ? "Aún no hay dictados" : "No recent dictations";
     }
 
-    /// <summary>Shows the panel just above the taskbar, at the right edge of the work area.</summary>
-    public void ShowNearTray()
+    public void ShowNearTray() => Open(true, "");
+
+    public void ShowBelow(System.Windows.Point anchor, string section) => Open(false, section, anchor.Y);
+
+    private void Open(bool tray, string section, double top = 0)
     {
+        _tray = tray;
         var area = SystemParameters.WorkArea;
+        Top = Math.Max(area.Top, top - 6);
+        MaxHeight = area.Bottom - Top - 4;
+        Drawer.Visibility = section == "more" ? Visibility.Visible : Visibility.Collapsed;
+        Localize();
+        SetAnswer(_question, _answer, _model);
         Show();
         UpdateLayout();
-        Left = area.Right - ActualWidth - 4;
-        Top = area.Bottom - ActualHeight - 4;
+        Place();
         Activate();
+        if (section == "history") Scroll.ScrollToEnd();
+        else Scroll.ScrollToHome();
     }
 
-    /// <summary>Shows the panel hanging from the notch (top center of the screen).</summary>
-    public void ShowBelow(System.Windows.Point anchor)
+    private void Place()
     {
-        Show();
-        UpdateLayout();
-        Left = anchor.X - ActualWidth / 2;
-        Top = anchor.Y - 6; // the 12 px shadow margin tucks under the notch
-        Activate();
+        if (!IsVisible) return;
+        var area = SystemParameters.WorkArea;
+        Left = Math.Max(area.Left, area.Right - ActualWidth - (_tray ? 4 : 36));
+        if (_tray) Top = area.Bottom - ActualHeight - 4;
+    }
+
+    private void OnMore(object sender, RoutedEventArgs e)
+    {
+        Drawer.Visibility = Drawer.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        Scroll.ScrollToHome();
+    }
+
+    private void OnRepeat(object sender, RoutedEventArgs e)
+    {
+        SetState(_state);
+        if (RepeatButton.IsEnabled) _repeat(_question);
     }
 
     private void OnCopyAnswer(object sender, RoutedEventArgs e)
@@ -153,6 +193,6 @@ public partial class QuickPanel : Window
     protected override void OnDeactivated(EventArgs e)
     {
         base.OnDeactivated(e);
-        DictationsLabel.Text = L.PanelDictations.ToUpperInvariant();
+        if (DictationList.Items.Count > 0) DictationsLabel.Text = L.PanelDictations;
     }
 }

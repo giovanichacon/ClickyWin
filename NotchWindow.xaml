@@ -14,33 +14,27 @@
         FontSize="12"
         Foreground="{StaticResource TextPrimary}">
 
-    <!-- Black pill hanging from the top edge (like the HeyClicky notch). Idle: a thin line that grows into
-         icon + gear on hover. Busy: status dot + text, gear on the right. Click opens the panel below it.
-         The almost-transparent root keeps a hover target taller than the line. -->
-    <Grid x:Name="Root" Background="#01000000" MinHeight="10">
-    <Border x:Name="Pill" Background="Black" CornerRadius="0,0,12,12" Padding="12,0,4,0" Height="24"
-            MinWidth="170" Cursor="Hand" MouseLeftButtonUp="OnPillClick" VerticalAlignment="Top"
-            BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1,0,1,1">
-        <DockPanel>
-            <Button x:Name="SettingsButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
-                    Width="22" Height="20" Padding="0" VerticalAlignment="Center" PreviewMouseLeftButtonDown="OnSettings">
-                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="11"/>
-            </Button>
-            <!-- the cursor triangle, tilted like the overlay's -->
-            <Path x:Name="IdleIcon" Data="M8,0 L0,13.86 L16,13.86 Z" Fill="#3380FF" Width="13" Height="11"
-                  Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0" RenderTransformOrigin="0.5,0.6">
-                <Path.RenderTransform>
-                    <RotateTransform Angle="-35"/>
-                </Path.RenderTransform>
-            </Path>
-            <Ellipse x:Name="StatusDot" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
-                <Ellipse.Effect>
-                    <DropShadowEffect x:Name="StatusGlow" BlurRadius="8" ShadowDepth="0" Opacity="0.6"/>
-                </Ellipse.Effect>
-            </Ellipse>
-            <TextBlock x:Name="StatusText" Text="Clicky" FontWeight="SemiBold" VerticalAlignment="Center"
-                       Margin="0,0,12,0"/>
-        </DockPanel>
-    </Border>
+    <Grid Background="#01000000" MinHeight="10">
+        <Border x:Name="Pill" Background="{StaticResource Background}" VerticalAlignment="Top"
+                BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1,0,1,1">
+            <StackPanel x:Name="ContentArea">
+                <Border Background="{StaticResource Surface2}" CornerRadius="10" Padding="4">
+                    <WrapPanel x:Name="Modes" HorizontalAlignment="Center"/>
+                </Border>
+                <DockPanel Margin="0,4,0,0">
+                    <Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource SpeechLink}" Click="OnMore"/>
+                    <Button x:Name="SettingsButton" DockPanel.Dock="Right" Style="{StaticResource SpeechLink}" Click="OnSettings"/>
+                    <Button x:Name="HistoryButton" DockPanel.Dock="Right" Style="{StaticResource SpeechLink}" Click="OnHistory"/>
+                    <Button Style="{StaticResource SpeechLink}" HorizontalAlignment="Left" Click="OnPanel">
+                        <StackPanel Orientation="Horizontal">
+                            <Path x:Name="IdleIcon" Data="M0,0 L3,13 L12,8 Z" Fill="{StaticResource CursorBlue}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <Ellipse x:Name="StatusDot" Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="StatusText" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="Model" Foreground="{StaticResource TextSecondary}"/>
+                        </StackPanel>
+                    </Button>
+                </DockPanel>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

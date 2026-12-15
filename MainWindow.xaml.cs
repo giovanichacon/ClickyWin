@@ -15,7 +15,11 @@ public partial class MainWindow : Window
 
         // Events fire on background threads. Marshal with InvokeAsync, never Invoke:
         // a blocking hop would stall the caller (audio thread, network loops) whenever the UI is busy.
-        companion.StateChanged += state => Dispatcher.InvokeAsync(() => overlay.SetState(state));
+        companion.StateChanged += state => Dispatcher.InvokeAsync(() =>
+        {
+            overlay.SetMode(ShortcutAction.Ask);
+            overlay.SetState(state);
+        });
         companion.PointReceived += (x, y, label) => Dispatcher.InvokeAsync(() => overlay.ShowTargetAt(x, y, label));
         companion.FeedbackReceived += msg => Dispatcher.InvokeAsync(() => overlay.ShowFeedback(msg));
         companion.TranscriptConfirmed += () => Dispatcher.InvokeAsync(overlay.PulseSpinner);

@@ -2,20 +2,18 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using ClickyWindows.Services;
+using Button = System.Windows.Controls.Button;
 using Color = System.Windows.Media.Color;
 using ClickyWindows.Helpers;
 using ClickyWindows.Models;
 
 namespace ClickyWindows;
 
-/// <summary>
-/// Pill at the top center of the primary screen: shows Clicky's state, click opens the panel
-/// below it, the gear opens Settings. Never takes focus and is left out of screenshots (so Claude
-/// doesn't see it). shortcut: primary monitor only and stays over full-screen apps; per-monitor / hide-on-fullscreen if asked.
-/// </summary>
+// Keep focus in the destination app while a mode is held.
 public partial class NotchWindow : Window
 {
-    private readonly Action _togglePanel;
+    private readonly Action<string> _togglePanel;
     private readonly Action _openSettings;
     private bool _idle = true;
     // Hover is polled: mouse enter/leave was unreliable on this non-activating window and as it resized
@@ -23,9 +21,17 @@ public partial class NotchWindow : Window
     private bool _hover;
     private int _misses;
 
-    public NotchWindow(Action togglePanel, Action openSettings)
+    private AppState _state;
+    private ShortcutAction _mode;
+    private bool _paused;
+    private bool _ready;
+    private readonly KeyboardHookService _keys;
+
+    public NotchWindow(Action<string> togglePanel, Action openSettings, KeyboardHookService keys)
     {
         InitializeComponent();
+        _keys = keys;
+        MaxWidth = SystemParameters.WorkArea.Width;
         _togglePanel = togglePanel;
         _openSettings = openSettings;
         SourceInitialized += (_, _) =>
@@ -39,7 +45,7 @@ public partial class NotchWindow : Window
         SizeChanged += (_, _) => Place();
         _hoverTimer.Tick += (_, _) => PollHover();
         IsVisibleChanged += (_, _) => { if (IsVisible) _hoverTimer.Start(); else _hoverTimer.Stop(); };
-        SetState(AppState.Idle);
+        Apply();
     }
 
     /// <summary>Bottom center of the pill in screen DIPs, where the panel hangs from.</summary>
@@ -51,27 +57,67 @@ public partial class NotchWindow : Window
         Top = 0;
     }
 
-    public void SetState(AppState state)
+    public void Configure(bool paused, bool ready, string model, params string[] shortcuts)
     {
-        // same colors as the panel: green when ready, blue while listening, thinking or speaking
-        (StatusText.Text, var color) = state switch
+        _paused = paused;
+        _ready = ready;
+        Model.Text = "  ·  " + SetupWindow.DisplayModelName(model);
+        Modes.Children.Clear();
+        foreach (var action in Enum.GetValues<ShortcutAction>())
         {
-            AppState.Listening => (L.PanelListening, Color.FromRgb(0x60, 0xA5, 0xFA)),
-            AppState.Processing => (L.PanelThinking, Color.FromRgb(0x60, 0xA5, 0xFA)),
-            AppState.Speaking => (L.PanelSpeaking, Color.FromRgb(0x60, 0xA5, 0xFA)),
-            _ => ("Clicky", Color.FromRgb(0x34, 0xD3, 0x99)),
-        };
-        StatusDot.Fill = new SolidColorBrush(color);
-        StatusGlow.Color = color;
+            var label = new System.Windows.Controls.TextBlock();
+            label.Inlines.Add(L.Mode(action));
+            label.Inlines.Add(new System.Windows.Documents.Run("  " + shortcuts[(int)action]) { FontSize = 13 });
+            var button = new Button
+            {
+                Tag = action, Content = label, Padding = new Thickness(10, 4, 10, 4),
+                Margin = new Thickness(2, 0, 2, 0), IsEnabled = !paused && ready,
+                ToolTip = paused ? L.Paused : !ready ? L.NeedKeys : L.HoldMode
+            };
+            System.Windows.Controls.ToolTipService.SetShowOnDisabled(button, true);
+            System.Windows.Automation.AutomationProperties.SetName(button, label.Text + " · " + L.HoldMode);
+            button.PreviewMouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true;
+                if (button.CaptureMouse()) _keys.StartPointer(action);
+            };
+            button.PreviewMouseLeftButtonUp += (_, e) =>
+            {
+                if (!button.IsMouseCaptured) return;
+                e.Handled = true;
+                _keys.EndPointer(false);
+                button.ReleaseMouseCapture();
+            };
+            button.LostMouseCapture += (_, _) => _keys.EndPointer(true);
+            Modes.Children.Add(button);
+        }
+        SetState(_state, _mode);
+    }
 
+    public void SetState(AppState state, ShortcutAction mode)
+    {
+        _state = state;
+        _mode = mode;
         _idle = state == AppState.Idle;
+        HistoryButton.Content = L.History;
+        SettingsButton.Content = L.MenuSettings.TrimEnd('…');
+        MoreButton.Content = L.More;
+        StatusText.Text = state switch
+        {
+            AppState.Listening => L.PanelListening,
+            AppState.Processing => L.Processing(mode),
+            AppState.Speaking => L.PanelSpeaking,
+            _ => _paused ? L.Paused : !_ready ? L.MenuSettings : L.PanelReady
+        };
+        StatusDot.Fill = (System.Windows.Media.Brush)FindResource(!_idle ? "AccentText" : _paused || !_ready ? "Warning" : "Success");
+        foreach (Button button in Modes.Children)
+            button.Style = (Style)FindResource(!_idle && (ShortcutAction)button.Tag == mode ? "SpeechPrimary" : "SpeechButton");
         Apply();
     }
 
     /// <summary>Same color as the cursor (Settings > Cursor).</summary>
     public void SetIconColor(Color color) => IdleIcon.Fill = new SolidColorBrush(color);
 
-    // Idle: a thin line; hover grows it into the cursor icon + gear. Busy: dot + status text + gear.
     private void PollHover()
     {
         if (!Win32.GetCursorPos(out var p) || ActualWidth == 0) return;
@@ -88,24 +134,17 @@ public partial class NotchWindow : Window
 
     private void Apply()
     {
-        bool open = !_idle || _hover;
-        static Visibility Show(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-        StatusDot.Visibility = StatusText.Visibility = Show(!_idle);
-        IdleIcon.Visibility = Show(_idle && open);
-        SettingsButton.Visibility = Show(open);
-        Pill.Height = open ? 24 : 5;
-        Pill.MinWidth = open ? 170 : 120; // never narrower than the line, or the hover loses the mouse and loops
-        Pill.CornerRadius = open ? new CornerRadius(0, 0, 12, 12) : new CornerRadius(0, 0, 3, 3);
-        Pill.Padding = open ? new Thickness(12, 0, 4, 0) : new Thickness(0);
+        bool open = !_idle || _hover || IsMouseCaptureWithin;
+        ContentArea.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        IdleIcon.Visibility = _idle ? Visibility.Visible : Visibility.Collapsed;
+        Pill.Height = open ? double.NaN : 5;
+        Pill.MinWidth = open ? Math.Min(MaxWidth, 640) : 120;
+        Pill.CornerRadius = new CornerRadius(0, 0, open ? 20 : 3, open ? 20 : 3);
+        Pill.Padding = open ? new Thickness(12, 10, 12, 6) : new Thickness(0);
     }
 
-    private void OnPillClick(object sender, MouseButtonEventArgs e) => _togglePanel();
-
-    // On mouse down, not Click: the bar resizes under the cursor and the Button lost its press/release pair
-    private void OnSettings(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        Logger.Log("[Notch] Settings clicked");
-        Dispatcher.InvokeAsync(_openSettings); // after this input event, so the modal Setup doesn't open inside it
-    }
+    private void OnPanel(object sender, RoutedEventArgs e) => _togglePanel("");
+    private void OnHistory(object sender, RoutedEventArgs e) => _togglePanel("history");
+    private void OnMore(object sender, RoutedEventArgs e) => _togglePanel("more");
+    private void OnSettings(object sender, RoutedEventArgs e) => Dispatcher.InvokeAsync(_openSettings);
 }

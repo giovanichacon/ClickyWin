@@ -1,5 +1,8 @@
 # ClickyWin status
 
+## 2026-12-14
+- design-drafts branch: Added hold-to-speak controls to the notch and mode feedback beside the caret. Reworked the quick panel with answer metadata, Ask again and More. Approval cards now show scrollable tasks and default to Cancel or No. Existing shortcuts, hands-free sessions and post-approval countdown remain in place.
+
 ## Now (2026-11-25)
 - Shipped 1.1.2 on 2026-11-26 (tag `release-1.1.2`, installed copy upgraded). Work is on `main` (merged branches deleted).
 - Open items:

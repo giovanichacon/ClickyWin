@@ -38,7 +38,11 @@ Root:
 - `App.xaml.cs`: startup, single-instance, launch flags, tray. `MainWindow.xaml.cs`: the tray icon window.
 - `AgentController.cs`: approval card, countdown, routes a task to a rank (runner / teacher / worker / engineer).
 - `TaskSession.cs`: hands-free session (double-tap Ask, mic stays open, each spoken turn is a command).
-- Windows: `OverlayWindow.xaml.cs` (dot + captions), `NotchWindow.xaml.cs` (black pill at screen top), `QuickPanel.xaml.cs` (tray panel), `SetupWindow.xaml.cs` (settings and keys), `HighlightWindow.xaml.cs` (glow), `SketchWindow.xaml.cs`, `AgentCard.xaml.cs` (approve/confirm/banner).
+- Hover the top-center line in `NotchWindow.xaml.cs`. Hold Ask, Dictate, Rewrite (Write) or Make prompt (Prompt). Mouse holds use the same `KeyboardHookService` queue as the shortcuts. Release to finish or press Esc to cancel.
+- `OverlayWindow.xaml.cs` shows the current mode, live microphone bars and processing state at the Windows caret (`Win32.ForegroundCaret`) or near the pointer. It also drives the dot and captions.
+- `QuickPanel.xaml.cs` opens from the tray or notch. Copy the last answer, repeat an Ask with the current screen, toggle Tutor or copy recent dictations. More shows shortcuts, Settings and Quit. History jumps to recent dictations.
+- `AgentCard.xaml.cs` shows the full task in a scrollable area. Cancel or No receives initial focus for approvals. Esc dismisses and Enter follows button focus. The controller starts its countdown after approval for desktop tasks.
+- Other windows: `SetupWindow.xaml.cs` (settings and keys), `HighlightWindow.xaml.cs` (glow), `SketchWindow.xaml.cs`.
 - `Themes/Dark.xaml`: dark look for all windows. `Assets/`: icons.
 
 `Services/` (the work):

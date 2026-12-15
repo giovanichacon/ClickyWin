@@ -53,10 +53,10 @@ public static partial class L
     public static string AgentLimit => T("Llegué al límite de pasos y me detuve.", "I hit the step limit and stopped.");
     public static string AgentCostLimit => T("Llegué al límite de costo de la tarea y me detuve.", "I hit the cost limit for this task and stopped.");
     public static string AgentNotNow => T("De acuerdo, no lo hago.", "Okay, I won't.");
-    public static string AgentCardTitle => T("Clicky quiere hacer esto por ti", "Clicky wants to do this for you");
+    public static string AgentCardTitle => T("¿Permitir que Clicky haga esto?", "Allow Clicky to do this?");
     public static string AgentAllowOnce => T("Permitir una vez", "Allow once");
     public static string AgentAlwaysAllow => T("Permitir siempre", "Always allow");
-    public static string AgentNotNowButton => T("Ahora no", "Not now");
+    public static string AgentNotNowButton => T("Cancelar", "Cancel");
     public static string AgentAskTitle => T("Clicky necesita tu confirmación", "Clicky needs your OK");
     public static string AgentYes => T("Sí, hazlo", "Yes, do it");
     public static string AgentNo => T("No", "No");
@@ -125,6 +125,32 @@ public static partial class L
     // ── Tray ────────────────────────────────────────────────────────────────
     public static string Ready(string hotkey) => T($"¡Clicky listo! Mantén {hotkey} para hablar.", $"Clicky ready! Hold {hotkey} to talk.");
     public static string HoldToTalk(string hotkey) => T($"Mantén {hotkey} para hablar", $"Hold {hotkey} to talk");
+    public static string Mode(Services.ShortcutAction action) => action switch
+    {
+        Services.ShortcutAction.Dictate => T("Dictar", "Dictate"),
+        Services.ShortcutAction.Write => T("Reescribir", "Rewrite"),
+        Services.ShortcutAction.Prompt => T("Crear prompt", "Make prompt"),
+        _ => T("Preguntar", "Ask")
+    };
+    public static string Processing(Services.ShortcutAction action) => action switch
+    {
+        Services.ShortcutAction.Write => T("Revisando texto…", "Cleaning up text…"),
+        Services.ShortcutAction.Prompt => T("Creando prompt…", "Writing prompt…"),
+        Services.ShortcutAction.Dictate => T("Transcribiendo…", "Transcribing…"),
+        _ => PanelThinking
+    };
+    public static string ReleaseAsk => T("Suelta para preguntar", "Release to ask");
+    public static string ReleaseInsert => T("Suelta para insertar en el cursor", "Release to insert at the cursor");
+    public static string HoldMode => T("Mantén pulsado para hablar", "Hold to speak");
+    public static string History => T("Historial", "History");
+    public static string More => T("Más", "More");
+    public static string AskAgain => T("Volver a preguntar", "Ask again");
+    public static string YouAsked => T("Preguntaste", "You asked");
+    public static string EngineerWarning => T("Claude Code podrá editar archivos y ejecutar comandos.",
+        "Claude Code can edit files and run commands.");
+    public static string RepeatUnavailable => T("Espera a que termine la tarea o sesión.", "Wait for the task or session to end.");
+    public static string AgentWarning => T("Clicky podrá controlar el ratón y el teclado. Pulsa Esc para detenerlo.",
+        "Clicky can control your mouse and keyboard. Press Esc to stop.");
     public static string PanelReady => T("Listo", "Ready");
     public static string PanelListening => T("Escuchando…", "Listening…");
     public static string PanelThinking => T("Pensando…", "Thinking…");
@@ -135,8 +161,8 @@ public static partial class L
     public static string PanelCopy => T("Copiar", "Copy");
     public static string PanelCopied => T("Copiado ✓", "Copied ✓");
     public static string PanelShortcuts(string dictate, string write, string prompt) => T(
-        $"Dictar: {dictate}  ·  Escribir: {write}  ·  Prompt: {prompt}",
-        $"Dictate: {dictate}  ·  Write: {write}  ·  Prompt: {prompt}");
+        $"Dictar: {dictate}  ·  Reescribir: {write}  ·  Crear prompt: {prompt}",
+        $"Dictate: {dictate}  ·  Rewrite: {write}  ·  Make prompt: {prompt}");
     public static string MenuSettings => T("Configuración…", "Settings…");
     public static string MenuLog => T("Ver registro", "View log");
     public static string MenuFolder => T("Abrir carpeta de datos", "Open data folder");

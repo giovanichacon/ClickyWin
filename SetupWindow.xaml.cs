@@ -37,6 +37,9 @@ public partial class SetupWindow : Window
         ("claude-opus-5-5", "Opus 5.5  ($$$)"),
     ];
 
+    internal static string DisplayModelName(string id) =>
+        Models.FirstOrDefault(m => m.id == id).name?.Split("  ")[0] ?? id;
+
     private const string OffValue = "Off";
 
     private readonly AppSettings _settings;

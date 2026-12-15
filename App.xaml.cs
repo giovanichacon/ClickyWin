@@ -31,7 +31,8 @@ public partial class App
     private AppSettings _settings = new();
     private SetupWindow? _setupWindow;
     private string _askText = HotkeyParser.Default, _dictateText = "", _writeText = "", _promptText = "";
-    private string _lastQuestion = "", _lastAnswer = "";
+    private string _lastQuestion = "", _lastAnswer = "", _lastModel = "";
+    private ShortcutAction _typingMode;
 
     // Which shortcut owns the current gesture. Touched only on the hook's event task (one at a time).
     private ShortcutAction? _gestureOwner;
@@ -92,19 +93,28 @@ public partial class App
         MainWindow = _mainWindow;
         _mainWindow.Show();
 
-        _panel = new QuickPanel(_settings, OpenSetup, QuitApp);
+        _keys = new KeyboardHookService();
+        string? RepeatBlocker() => _paused ? L.Paused :
+            !_settings.HasRequiredKeys ? L.NeedKeys :
+            _dictation.IsBusy || _companion.State != AppState.Idle || _session?.IsActive == true || _agent?.IsRunning == true
+                ? L.RepeatUnavailable : null;
+        _panel = new QuickPanel(_settings, OpenSetup, QuitApp, RepeatBlocker, question =>
+        {
+            _panel?.Hide();
+            _companion.AskText(question);
+        });
         _companion.StateChanged += state => Dispatcher.InvokeAsync(() => _panel.SetState(state));
         _dictation.StateChanged += state => Dispatcher.InvokeAsync(() => _panel.SetState(state));
         _companion.AnswerReady += OnAnswerReady;
 
-        _notch = new NotchWindow(ToggleNotchPanel, OpenSetup);
+        _notch = new NotchWindow(ToggleNotchPanel, OpenSetup, _keys);
         ApplyCursor();
-        _companion.StateChanged += state => Dispatcher.InvokeAsync(() => _notch.SetState(state));
+        _companion.StateChanged += state => Dispatcher.InvokeAsync(() => _notch.SetState(state, ShortcutAction.Ask));
         _companion.Caption += text => Dispatcher.InvokeAsync(() => { if (_settings.Captions) _overlay.ShowCaption(text); });
         _companion.StateChanged += state => Dispatcher.InvokeAsync(() => { if (state != AppState.Speaking) _overlay.HideCaption(); });
         _companion.StateChanged += state => Dispatcher.InvokeAsync(() =>
             _highlight?.SetActive(_settings.ScreenHighlight && state is AppState.Listening or AppState.Processing));
-        _dictation.StateChanged += state => Dispatcher.InvokeAsync(() => _notch.SetState(state));
+        _dictation.StateChanged += state => Dispatcher.InvokeAsync(() => _notch.SetState(state, _typingMode));
         if (_settings.ShowNotch) _notch.Show();
 
         // Computer use: "do this for me" → Allow card → countdown → Clicky clicks and types
@@ -114,7 +124,7 @@ public partial class App
         _agentCardAsking = () => agentCard.IsAsking;
         _companion.DoRequested += (task, request) => Dispatcher.InvokeAsync(() =>
             _ = _agent.RunAsync(task, request, preApproved: _session.IsActive));
-        _agent.Finished += OnAnswerReady;
+        _agent.Finished += (question, answer) => OnAnswerReady(question, answer, "");
         _session.EndedByItself += () =>
         {
             _keys?.ReleaseHandsFree(ShortcutAction.Ask); // the double-tap gesture is still "locked" in the hook
@@ -122,7 +132,6 @@ public partial class App
         };
         _dictation.Inserted += _ => Dispatcher.InvokeAsync(() => _panel.SetDictations(_dictation.Recent));
 
-        _keys = new KeyboardHookService();
         _keys.Started += OnShortcutStarted;
         _keys.Finished += OnShortcutFinished;
         _keys.Cancelled += OnShortcutCancelled;
@@ -131,6 +140,7 @@ public partial class App
             if (_gestureOwner != action) return;
             if (action != ShortcutAction.Ask)
             {
+                Dispatcher.InvokeAsync(_overlay.ShowHandsFree);
                 _dictation.NotifyHandsFree();
                 return;
             }
@@ -174,6 +184,8 @@ public partial class App
         _writeText = Bind(ShortcutAction.Write, _settings.EffectiveWriteHotkey, _settings.Config.WriteHotkey, true, bindings);
         _promptText = Bind(ShortcutAction.Prompt, _settings.EffectivePromptHotkey, _settings.Config.PromptHotkey, true, bindings);
         _keys?.SetBindings(_paused ? [] : bindings);
+        _notch?.Configure(_paused, _settings.HasRequiredKeys, _settings.EffectivePrimaryModel,
+            _askText, _dictateText, _writeText, _promptText);
         _panel?.SetShortcuts(_askText, _dictateText, _writeText, _promptText);
     }
 
@@ -211,6 +223,8 @@ public partial class App
             if (_companion.IsListening || _dictation.IsBusy) return;
             _gestureOwner = action;
             _companion.StopSpeaking();
+            _typingMode = action;
+            Dispatcher.InvokeAsync(() => _overlay?.SetMode(action));
             _dictation.Start(action switch
             {
                 ShortcutAction.Write => DictationMode.Write,
@@ -278,13 +292,14 @@ public partial class App
 
     private Func<bool> _agentCardAsking = () => false;
 
-    private void OnAnswerReady(string question, string answer)
+    private void OnAnswerReady(string question, string answer, string model)
     {
         Dispatcher.InvokeAsync(() =>
         {
             _lastQuestion = question;
             _lastAnswer = answer;
-            _panel?.SetAnswer(question, answer);
+            _lastModel = model;
+            _panel?.SetAnswer(question, answer, model);
             if (_settings.CopyAnswers) TextInserter.SetClipboardText(answer);
         });
     }
@@ -311,7 +326,7 @@ public partial class App
                 if (!_settings.TutorMode) _companion?.StopTutor();
                 ApplyShortcuts();
                 _panel?.Localize();
-                _panel?.SetAnswer(_lastQuestion, _lastAnswer);
+                _panel?.SetAnswer(_lastQuestion, _lastAnswer, _lastModel);
                 RebuildTrayMenu();
                 Logger.Log($"Models: {_settings.EffectivePrimaryModel} → {_settings.EffectiveEscalationModel ?? "no escalation"}");
                 if (_settings.HasRequiredKeys)
@@ -368,14 +383,14 @@ public partial class App
         RebuildTrayMenu();
     }
 
-    private void ToggleNotchPanel()
+    private void ToggleNotchPanel(string section)
     {
         if (_panel == null || _notch == null) return;
-        if (_panel.IsVisible) _panel.Hide();
-        else if ((DateTime.UtcNow - _panel.HiddenAt).TotalMilliseconds > 400)
+        if (_panel.IsVisible && section == "") _panel.Hide();
+        else if (section != "" || (DateTime.UtcNow - _panel.HiddenAt).TotalMilliseconds > 400)
         {
             _panel.SetDictations(_dictation?.Recent ?? []);
-            _panel.ShowBelow(_notch.Anchor);
+            _panel.ShowBelow(_notch.Anchor, section);
         }
     }
 
