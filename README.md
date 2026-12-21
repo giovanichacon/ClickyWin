@@ -47,7 +47,7 @@ If you haven't seen the original, go check it out first.
 | Requirement | Notes |
 |---|---|
 | Windows 11 (or Windows 10 22H2+) | Required for DPI awareness and audio APIs |
-| [Anthropic API key](https://console.anthropic.com/) | Claude Sonnet 4.6 — used for both conversation and Computer Use |
+| [Anthropic API key](https://console.anthropic.com/) | Claude Haiku 5.5 (conversation), Opus 5.5 (harder questions), Sonnet 5.6 (Computer Use) |
 | [ElevenLabs API key](https://elevenlabs.io/) | Any voice ID from your account |
 | [AssemblyAI API key](https://www.assemblyai.com/) | Streaming speech-to-text (Universal-3 Real-Time Pro model) |
 | Microphone | Any Windows-recognized audio input device |
@@ -100,7 +100,9 @@ A tray icon appears. Hold `Ctrl+Shift+Space`, speak, release. That's it.
 | `ElevenLabsApiKey` | ✅ | Your ElevenLabs API key |
 | `ElevenLabsVoiceId` | ✅ | Voice ID from your ElevenLabs account |
 | `AssemblyAiApiKey` | ✅ | Your AssemblyAI API key |
-| `ClaudeModel` | — | Defaults to `claude-sonnet-4-6` |
+| `PrimaryModel` | — | Everyday model; empty = `claude-haiku-5-5` |
+| `EscalationModel` | — | Harder questions; empty = `claude-opus-5-5`, `none` = off |
+| `AgentModel` | — | Computer Use; empty = `claude-sonnet-5-6` |
 | `HotkeyModifiers` | — | Win32 modifier flags (default: Ctrl+Shift = `0x0006`) |
 | `HotkeyVirtualKey` | — | Win32 virtual key code (default: Space = `0x20`) |
 | `ClaudeProxyUrl` | — | Optional proxy instead of calling Anthropic directly |
@@ -124,7 +126,7 @@ AssemblyAI Streaming v3 WebSocket
 Release hotkey  →  GDI screen capture (all monitors, cursor-screen first)
     │
     ▼
-Claude API (Sonnet 4.6) — SSE streaming
+Claude API (Haiku 5.5, Opus 5.5 for harder questions) — SSE streaming
     │  Receives screenshot(s) + transcript + conversation history
     │  Responds conversationally; may include [POINT:x,y:label] tag
     ▼

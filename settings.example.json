@@ -4,7 +4,9 @@
   "ElevenLabsVoiceId": "21m00Tcm4TlvDq8ikWAM",
   "AssemblyAiApiKey": "YOUR_ASSEMBLYAI_KEY_HERE",
 
-  "ClaudeModel": "claude-sonnet-4-6",
+  "PrimaryModel": "",
+  "EscalationModel": "",
+  "AgentModel": "",
 
   "HotkeyModifiers": 6,
   "HotkeyVirtualKey": 32,

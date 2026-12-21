@@ -33,7 +33,7 @@ public partial class SetupWindow : Window
     private static readonly (string id, string name)[] Models =
     [
         ("claude-haiku-5-5", "Haiku 5.5  ($)"),
-        ("claude-sonnet-5-5", "Sonnet 5.5  ($$)"),
+        ("claude-sonnet-5-6", "Sonnet 5.6  ($$)"),
         ("claude-opus-5-5", "Opus 5.5  ($$$)"),
     ];
 
@@ -156,8 +156,8 @@ public partial class SetupWindow : Window
         ModelLabel.Text = L.ModelLabel;
         EscalationLabel.Text = L.EscalationLabel;
         LanguageLabel.Text = L.LanguageLabel;
-        Fill(ModelBox, settings.EffectivePrimaryModel, Models);
-        Fill(EscalationBox, settings.EffectiveEscalationModel ?? "none",
+        FillModel(ModelBox, settings.EffectivePrimaryModel, Models);
+        FillModel(EscalationBox, settings.EffectiveEscalationModel ?? "none",
             [.. Models.Where(m => m.id != "claude-haiku-5-5"), ("none", L.EscalationOff)]);
         Fill(LanguageBox, settings.Language,
             ("Auto", L.LanguageAuto), ("es", "Español"), ("en", "English"));
@@ -182,8 +182,8 @@ public partial class SetupWindow : Window
         Option(AutostartBox, L.AutostartLabel);
         AutostartBox.IsChecked = Autostart.IsEnabled;
         AgentModelLabel.Text = L.AgentModelLabel;
-        Fill(AgentModelBox, settings.EffectiveAgentModel,
-            ("claude-opus-5-5", "Opus 5.5  (~5–20¢)"), ("claude-sonnet-5-5", "Sonnet 5.5  (~3–10¢)"),
+        FillModel(AgentModelBox, settings.EffectiveAgentModel,
+            ("claude-opus-5-5", "Opus 5.5  (~5–20¢)"), ("claude-sonnet-5-6", "Sonnet 5.6  (~3–10¢)"),
             ("claude-haiku-5-5", "Haiku 5.5  (~1¢)"));
         AgentCostLabel.Text = L.AgentCostLabel;
         Fill(AgentCostBox, settings.EffectiveAgentCostCap.ToString("0.00", CultureInfo.InvariantCulture),
@@ -234,6 +234,10 @@ public partial class SetupWindow : Window
         }
         if (box.SelectedItem == null && box.Items.Count > 0) box.SelectedIndex = 0;
     }
+
+    /// <summary>A saved model that is no longer offered stays listed, so Save doesn't replace it.</summary>
+    private static void FillModel(Selector box, string selected, params (string value, string text)[] items) =>
+        Fill(box, selected, items.Any(i => i.value == selected) ? items : [.. items, (selected, selected)]);
 
     private void TitleAndDesc(TextBlock block, (string Title, string Desc) text)
     {

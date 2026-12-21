@@ -36,13 +36,16 @@ public sealed class ComputerAgent(AppSettings settings)
     private const int MaxNotes = 40;
     private const string HaltText = "Not executed: an earlier computer action in this turn failed.";
     private const string FallbackBeta = "server-side-fallback-2026-07-01";
-    private static readonly HashSet<string> FallbackModels = ["claude-opus-5-5", "claude-sonnet-5-5"];
+    private static readonly HashSet<string> FallbackModels =
+        ["claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5"];
 
     // USD per million tokens: input, output, cache read
     private static readonly Dictionary<string, (double input, double output, double cacheRead)> Prices = new()
     {
         ["claude-haiku-5-5"] = (0.10, 0.50, 0.01),
-        ["claude-sonnet-5-5"] = (2.00, 10.00, 0.20),
+        ["claude-sonnet-5-6"] = (2.00, 10.00, 0.10),
+        ["claude-opus-5-6"] = (4.00, 20.00, 0.20),
+        ["claude-sonnet-5-5"] = (2.00, 10.00, 0.10),
         ["claude-opus-5-5"] = (4.00, 20.00, 0.20),
     };
 
@@ -114,6 +117,8 @@ public sealed class ComputerAgent(AppSettings settings)
             },
         };
 
+        // Built once: notes saved mid-task would edit it, and the API then rejects the replayed thinking blocks (400)
+        var system = SystemPrompt();
         try
         {
             for (int turn = 0; turn < cfg.MaxTurns; turn++)
@@ -123,7 +128,7 @@ public sealed class ComputerAgent(AppSettings settings)
                 {
                     Model = model,
                     MaxTokens = cfg.MaxTokens,
-                    System = SystemPrompt(),
+                    System = system,
                     Messages = messages,
                     Tools = Tools(handOff: stronger != null, consult: CanConsult(model)),
                     OutputConfig = new BetaOutputConfig { Effort = cfg.Effort },
@@ -157,6 +162,8 @@ public sealed class ComputerAgent(AppSettings settings)
                         });
                         calls.Add(use);
                     }
+                    else if (block.TryPickFallback(out _))
+                        assistant.Add(new BetaContentBlockParam(block.Json)); // must stay in place in the history
                 }
                 messages.Add(new BetaMessageParam { Role = Role.Assistant, Content = assistant });
 
@@ -180,6 +187,7 @@ public sealed class ComputerAgent(AppSettings settings)
                     var why = Str(handOff.Input, "progress") ?? "";
                     Logger.Log($"[Agent] {model} handed the task to {stronger}: \"{why}\"");
                     (model, stronger) = (stronger, null);
+                    system = SystemPrompt();
                     var now = Capture();
                     messages =
                     [

@@ -85,7 +85,7 @@ public sealed class AppSettings
     public double VoiceSpeed { get; set; } = 1.0;
     /// <summary>After an answer, keep watching the screen and guide the next step.</summary>
     public bool TutorMode { get; set; }
-    /// <summary>Computer use model; empty = appsettings.json Agent.Model (Opus 5.5).</summary>
+    /// <summary>Computer use model; empty = appsettings.json Agent.Model (Sonnet 5.6).</summary>
     public string AgentModel { get; set; } = "";
     /// <summary>Skip the Allow card for new tasks (the countdown and irreversible-step questions still apply).</summary>
     public bool AgentAlwaysAllow { get; set; }

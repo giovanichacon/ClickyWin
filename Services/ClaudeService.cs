@@ -58,12 +58,15 @@ public sealed partial class ClaudeService(AppSettings settings, ConversationHist
     private const string FallbackBeta = "server-side-fallback-2026-07-01";
 
     // Models that accept server-side refusal fallbacks ("default" routing by refusal category)
-    private static readonly HashSet<string> FallbackModels = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1"];
+    private static readonly HashSet<string> FallbackModels =
+        ["claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1"];
 
     // USD per million input/output tokens, for the cost line in the log
     private static readonly Dictionary<string, (double input, double output)> Prices = new()
     {
         ["claude-haiku-5-5"] = (0.10, 0.50),
+        ["claude-sonnet-5-6"] = (2.00, 10.00),
+        ["claude-opus-5-6"] = (4.00, 20.00),
         ["claude-sonnet-5-5"] = (2.00, 10.00),
         ["claude-opus-5-5"] = (4.00, 20.00),
     };
@@ -250,7 +253,7 @@ public sealed partial class ClaudeService(AppSettings settings, ConversationHist
             },
         };
 
-        // Haiku 5.5 may run with thinking off (fastest spoken replies); Opus/Sonnet 5.5
+        // Haiku 5.5 may run with thinking off (fastest spoken replies); Opus/Sonnet 5.5 and 5.6
         // reject disabled thinking, so they run adaptive and are steered by effort.
         if (model.StartsWith("claude-haiku-5", StringComparison.Ordinal))
             parameters = parameters with { Thinking = new BetaThinkingConfigDisabled() };

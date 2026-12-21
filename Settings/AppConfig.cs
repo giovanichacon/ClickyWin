@@ -157,9 +157,9 @@ public sealed class ScreenshotConfig
 /// <summary>Computer use (Clicky clicks and types for the user after they approve the task).</summary>
 public sealed class AgentConfig
 {
-    public string Model { get; set; } = "claude-sonnet-5-5";
+    public string Model { get; set; } = "claude-sonnet-5-6";
     /// <summary>Where a Haiku agent hands a task it can't manage (hand_off tool).</summary>
-    public string HandOffModel { get; set; } = "claude-sonnet-5-5";
+    public string HandOffModel { get; set; } = "claude-sonnet-5-6";
     /// <summary>Plans long tasks and answers the driver's consult tool; never drives the screen.</summary>
     public string BossModel { get; set; } = "claude-opus-5-5";
     public string Effort { get; set; } = "medium";
@@ -181,7 +181,7 @@ public sealed class AgentConfig
 public sealed class TeacherConfig
 {
     /// <summary>Writes each step; needs exact vision for the drawing coordinates.</summary>
-    public string StepModel { get; set; } = "claude-sonnet-5-5";
+    public string StepModel { get; set; } = "claude-sonnet-5-6";
     /// <summary>Answers "is the step done yet?" after the screen changes.</summary>
     public string CheckModel { get; set; } = "claude-haiku-5-5";
     /// <summary>USD per lesson; the lesson ends when it is reached.</summary>
