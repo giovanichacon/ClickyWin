@@ -20,7 +20,7 @@ AssemblyAI streaming docs.
 | Multi-monitor pointing | `[POINT:x,y:label:screenN]` | Parsed + mapped | Not drawn on screen 2+ until P2 |
 | Screenshots | ScreenCaptureKit, own windows excluded | GDI, overlay excluded (WDA_EXCLUDEFROMCAPTURE) | — |
 | STT | AssemblyAI streaming (token via worker) | AssemblyAI v3 direct, pre-roll, warm mic | — |
-| LLM | Claude (Sonnet/Opus picker) | Haiku 5.5 → [ESCALATE] → Opus 5.5, cost log | — |
+| LLM | Claude (Sonnet/Opus picker) | Haiku 5.5 → [ESCALATE] → Opus 5.6, cost log | — |
 | TTS | ElevenLabs | ElevenLabs + voice picker, Windows SAPI fallback | Streaming / sentence TTS (P4) |
 | Key handling | Cloudflare Worker proxy | DPAPI-encrypted local keys | Not needed for personal use |
 | Copy answer to clipboard | Option | — | Quick win (P3) |

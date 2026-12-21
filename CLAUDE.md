@@ -12,7 +12,7 @@ Beginner map (what runs when, where each part lives, how to undo): `docs/APP_MAP
 - `appsettings.json` (shipped, next to exe): prompts, hotkey, endpoints, models, screenshot limits.
 - `%APPDATA%\ClickyWindows\settings.json`: user choices + API keys (DPAPI-encrypted), written by `SetupWindow`.
 - `Services/CompanionManager.cs`: per-press Session, state machine, pipeline on thread pool.
-- `Services/ClaudeService.cs`: official Anthropic SDK; Haiku 5.5 first (thinking off), `[ESCALATE]` → Opus 5.5 (fallbacks "default").
+- `Services/ClaudeService.cs`: official Anthropic SDK; Haiku 5.5 first (thinking off), `[ESCALATE]` → Opus 5.6 (fallbacks "default").
 - `Services/AudioCaptureService.cs`: one reused WASAPI client (fast restart), 100 ms PCM16/16k frames.
 - `Services/AssemblyAIService.cs`: single send loop (pre-roll), ForceEndpoint + Terminate, all turns joined.
 - `Services/SpeechService.cs`: ElevenLabs, falls back to Windows SAPI voices.

@@ -34,7 +34,8 @@ public partial class SetupWindow : Window
     [
         ("claude-haiku-5-5", "Haiku 5.5  ($)"),
         ("claude-sonnet-5-6", "Sonnet 5.6  ($$)"),
-        ("claude-opus-5-5", "Opus 5.5  ($$$)"),
+        ("claude-opus-5-6", "Opus 5.6  ($$$)"),
+        ("claude-opus-5-5", "Opus 5.5  ($$$)"), // kept: 5.6 needs 30-day data retention
     ];
 
     private const string OffValue = "Off";
@@ -183,7 +184,8 @@ public partial class SetupWindow : Window
         AutostartBox.IsChecked = Autostart.IsEnabled;
         AgentModelLabel.Text = L.AgentModelLabel;
         FillModel(AgentModelBox, settings.EffectiveAgentModel,
-            ("claude-opus-5-5", "Opus 5.5  (~5–20¢)"), ("claude-sonnet-5-6", "Sonnet 5.6  (~3–10¢)"),
+            ("claude-opus-5-6", "Opus 5.6  (~5–20¢)"), ("claude-opus-5-5", "Opus 5.5  (~5–20¢)"),
+            ("claude-sonnet-5-6", "Sonnet 5.6  (~3–10¢)"),
             ("claude-haiku-5-5", "Haiku 5.5  (~1¢)"));
         AgentCostLabel.Text = L.AgentCostLabel;
         Fill(AgentCostBox, settings.EffectiveAgentCostCap.ToString("0.00", CultureInfo.InvariantCulture),

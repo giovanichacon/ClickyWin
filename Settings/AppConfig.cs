@@ -54,7 +54,7 @@ public sealed class ModelConfig
     public string PrimaryEffort { get; set; } = "low";
     public int PrimaryMaxTokens { get; set; } = 2048;
     /// <summary>Model that answers when the primary replies [ESCALATE]. Empty disables escalation.</summary>
-    public string Escalation { get; set; } = "claude-opus-5-5";
+    public string Escalation { get; set; } = "claude-opus-5-6";
     public string EscalationEffort { get; set; } = "medium";
     public int EscalationMaxTokens { get; set; } = 16000;
     public int ConversationTurns { get; set; } = 10;
@@ -161,7 +161,7 @@ public sealed class AgentConfig
     /// <summary>Where a Haiku agent hands a task it can't manage (hand_off tool).</summary>
     public string HandOffModel { get; set; } = "claude-sonnet-5-6";
     /// <summary>Plans long tasks and answers the driver's consult tool; never drives the screen.</summary>
-    public string BossModel { get; set; } = "claude-opus-5-5";
+    public string BossModel { get; set; } = "claude-opus-5-6";
     public string Effort { get; set; } = "medium";
     public int MaxTokens { get; set; } = 8000;
     public int MaxTurns { get; set; } = 30;
